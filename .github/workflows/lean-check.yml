@@ -17,7 +17,7 @@ on:
         required: true
         default: none
         type: choice
-        options: [none, mathlib, ethlib, leanvm]
+        options: [none, mathlib, ethlib, leanvm, vcvio]
       dep_commit:
         description: "EthLib/leanVM commit pin (deps=ethlib/leanvm)"
         required: false
@@ -120,6 +120,18 @@ jobs:
                 [ -n "$m" ] && lake build "$m"
               done < /tmp/imports.txt
               ;;
+            vcvio)
+              if [ ! -d /tmp/deps/VCVio/.git ]; then
+                git clone https://github.com/Verified-zkEVM/VCVio /tmp/deps/VCVio
+              fi
+              cd /tmp/deps/VCVio
+              git fetch --depth 1 origin "$DEP_COMMIT"
+              git checkout -q "$DEP_COMMIT"
+              lake exe cache get || true
+              while IFS= read -r m || [ -n "$m" ]; do
+                [ -n "$m" ] && lake build "$m"
+              done < /tmp/imports.txt
+              ;;
           esac
       - name: Compile paper
         env:
@@ -133,5 +145,6 @@ jobs:
             mathlib) cd /tmp/deps/mathlib4 && lake env lean /tmp/Paper.lean ;;
             ethlib)  cd /tmp/deps/EthLib && lake env lean /tmp/Paper.lean ;;
             leanvm)  cd /tmp/deps/leanVM/formal/Statement && lake env lean /tmp/Paper.lean ;;
+            vcvio)   cd /tmp/deps/VCVio && lake env lean /tmp/Paper.lean ;;
           esac
           echo "LEAN COMPILE PASS in $(( $(date +%s) - start ))s"
