@@ -18,7 +18,7 @@ on:
         required: true
         default: mathlib
         type: choice
-        options: [none, mathlib, ethlib, leanvm]
+        options: [none, mathlib, ethlib, leanvm, vcvio]
       dep_commit:
         description: "EthLib/leanVM commit pin (deps=ethlib/leanvm)"
         required: false
@@ -122,6 +122,18 @@ jobs:
                 [ -n "$m" ] && lake build "$m"
               done < /tmp/imports.txt
               ;;
+            vcvio)
+              if [ ! -d /tmp/deps/VCVio/.git ]; then
+                git clone https://github.com/Verified-zkEVM/VCVio /tmp/deps/VCVio
+              fi
+              cd /tmp/deps/VCVio
+              git fetch --depth 1 origin "$DEP_COMMIT"
+              git checkout -q "$DEP_COMMIT"
+              lake exe cache get || true
+              while IFS= read -r m || [ -n "$m" ]; do
+                [ -n "$m" ] && lake build "$m"
+              done < /tmp/imports.txt
+              ;;
           esac
       - name: Measure canonical/export/nodes
         env:
@@ -136,6 +148,7 @@ jobs:
             mathlib) PROJECT=/tmp/deps/mathlib4 ;;
             ethlib)  PROJECT=/tmp/deps/EthLib ;;
             leanvm)  PROJECT=/tmp/deps/leanVM/formal/Statement ;;
+            vcvio)   PROJECT=/tmp/deps/VCVio ;;
           esac
           echo "measuring paper/$ARTIFACT with project $PROJECT"
           start=$(date +%s)
